@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>安全作业规范刷题系统</title>
+  <!-- 引入Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <!-- 配置Tailwind自定义颜色和字体 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#165DFF',
+            secondary: '#36CFC9',
+            success: '#52C41A',
+            danger: '#F5222D',
+            warning: '#FAAD14',
+            neutral: '#F5F7FA',
+            'neutral-dark': '#4E5969'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+  
+  <!-- 自定义工具类 -->
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .card-shadow {
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      }
+      .option-hover {
+        @apply transition-all duration-300 hover:bg-primary/5 hover:border-primary;
+      }
+      .boolean-option-hover {
+        @apply transition-all duration-300 hover:bg-secondary/5 hover:border-secondary;
+      }
+      .btn-primary {
+        @apply bg-primary text-white px-6 py-3 rounded-lg font-medium transition-all duration-300 hover:bg-primary/90 active:scale-95 shadow-lg shadow-primary/20;
+      }
+      .btn-secondary {
+        @apply bg-white text-primary border border-primary px-6 py-3 rounded-lg font-medium transition-all duration-300 hover:bg-primary/5 active:scale-95;
+      }
+    }
+  </style>
+</head>
+<body class="bg-neutral min-h-screen font-sans text-gray-800">
+  <!-- 顶部导航栏 -->
+  <header class="sticky top-0 z-50 bg-white shadow-sm transition-all duration-300">
+    <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+      <div class="flex items-center space-x-2">
+        <i class="fa fa-shield text-primary text-xl"></i>
+        <h1 class="text-lg font-bold text-gray-800">安全作业规范刷题系统</h1>
+      </div>
+      
+      <div class="flex items-center space-x-4">
+        <div class="hidden md:flex items-center bg-neutral rounded-full px-3 py-1">
+          <span class="text-sm text-neutral-dark">进度</span>
+          <div class="mx-2 w-24 h-2 bg-gray-200 rounded-full overflow-hidden">
+            <div id="progress-bar" class="h-full bg-primary rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <span id="progress-text" class="text-sm font-medium">0/0</span>
+        </div>
+        
+        <button id="sound-toggle" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-neutral transition-colors">
+          <i class="fa fa-volume-up text-neutral-dark"></i>
+        </button>
+        
+        <button id="settings-btn" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-neutral transition-colors">
+          <i class="fa fa-cog text-neutral-dark"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="container mx-auto px-4 py-6 pb-24">
+    <!-- 移动端进度条 -->
+    <div class="md:hidden mb-6">
+      <div class="flex justify-between text-sm mb-1">
+        <span class="text-neutral-dark">进度</span>
+        <span id="mobile-progress-text" class="font-medium">0/0</span>
+      </div>
+      <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+        <div id="mobile-progress-bar" class="h-full bg-primary rounded-full transition-all duration-500" style="width: 0%"></div>
+      </div>
+    </div>
+    
+    <!-- 题目卡片 -->
+    <div id="quiz-card" class="bg-white rounded-2xl p-6 mb-8 card-shadow transform transition-all duration-500">
+      <!-- 题目类型标签 -->
+      <div class="mb-4">
+        <span id="question-type" class="inline-block px-3 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary">选择题</span>
+      </div>
+      
+      <!-- 题目序号和内容 -->
+      <div class="mb-6">
+        <h2 class="text-lg md:text-xl font-bold mb-4 flex items-start">
+          <span id="question-number" class="mr-2 text-primary">1.</span>
+          <span id="question-content">受限空间作业前，在可能的入口处设置（        ）或实物障碍，以警示和避免人员误入事件发生。</span>
+        </h2>
+        
+        <!-- 题目图片（如果有） -->
+        <div id="question-image-container" class="hidden mb-4 rounded-xl overflow-hidden">
+          <img id="question-image" src="" alt="题目图片" class="w-full h-auto object-cover">
+        </div>
+      </div>
+      
+      <!-- 选项列表 -->
+      <div id="options-container" class="space-y-3 mb-6">
+        <!-- 选项会通过JS动态生成 -->
+      </div>
+      
+      <!-- 答案解析（答题后显示） -->
+      <div id="explanation-container" class="hidden mt-6 p-4 rounded-xl bg-neutral">
+        <h3 class="font-medium text-gray-800 mb-2 flex items-center">
+          <i class="fa fa-lightbulb-o text-warning mr-2"></i>答案解析
+        </h3>
+        <p id="explanation-content" class="text-neutral-dark text-sm">
+          根据安全作业规范，受限空间作业前必须在入口处设置警示牌，明确标示危险区域，防止无关人员误入。
+        </p>
+      </div>
+    </div>
+    
+    <!-- 操作按钮 -->
+    <div class="flex justify-between">
+      <button id="prev-btn" class="btn-secondary disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+        <i class="fa fa-arrow-left mr-2"></i>上一题
+      </button>
+      
+      <button id="next-btn" class="btn-primary">
+        下一题<i class="fa fa-arrow-right ml-2"></i>
+      </button>
+    </div>
+  </main>
+  
+  <!-- 完成测试弹窗 -->
+  <div id="result-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+    <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 transform scale-95 transition-transform duration-300">
+      <div class="text-center mb-6">
+        <div class="w-16 h-16 bg-success/10 rounded-full flex items-center justify-center mx-auto mb-4">
+          <i class="fa fa-check text-success text-2xl"></i>
+        </div>
+        <h2 class="text-2xl font-bold">完成测试！</h2>
+        <p class="text-neutral-dark mt-2">恭喜您完成所有题目</p>
+      </div>
+      
+      <div class="grid grid-cols-2 gap-4 mb-6">
+        <div class="bg-neutral rounded-xl p-4 text-center">
+          <p class="text-neutral-dark text-sm">总题数</p>
+          <p id="total-questions" class="text-2xl font-bold">0</p>
+        </div>
+        <div class="bg-neutral rounded-xl p-4 text-center">
+          <p class="text-neutral-dark text-sm">正确率</p>
+          <p id="accuracy-rate" class="text-2xl font-bold text-success">0%</p>
+        </div>
+      </div>
+      
+      <div class="space-y-3">
+        <button id="review-btn" class="btn-primary w-full">
+          <i class="fa fa-list mr-2"></i>查看错题
+        </button>
+        <button id="restart-btn" class="btn-secondary w-full">
+          <i class="fa fa-refresh mr-2"></i>重新开始
+        </button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- 错题回顾弹窗 -->
+  <div id="review-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+    <div class="bg-white rounded-2xl max-w-md w-full mx-4 max-h-[80vh] overflow-hidden flex flex-col transform scale-95 transition-transform duration-300">
+      <div class="p-6 border-b">
+        <div class="flex justify-between items-center">
+          <h2 class="text-xl font-bold">错题回顾</h2>
+          <button id="close-review-btn" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-neutral">
+            <i class="fa fa-times"></i>
+          </button>
+        </div>
+      </div>
+      
+      <div id="wrong-questions-container" class="p-6 overflow-y-auto flex-grow">
+        <!-- 错题会通过JS动态生成 -->
+        <div class="text-center text-neutral-dark py-8" id="no-wrong-questions">
+          <i class="fa fa-trophy text-4xl text-warning mb-4"></i>
+          <p>恭喜您！没有错题</p>
+        </div>
+      </div>
+      
+      <div class="p-6 border-t">
+        <button id="close-review-btn-2" class="btn-secondary w-full">
+          关闭
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 题目数据 - 安全作业规范题目
+    const questions = [
+      {
+        id: 1,
+        type: 'single', // 单选题
+        content: '受限空间作业前，在可能的入口处设置（        ）或实物障碍，以警示和避免人员误入事件发生。',
+        options: [
+          { id: 'A', text: '警示牌' },
+          { id: 'B', text: '操作牌' },
+          { id: 'C', text: '指示牌' }
+        ],
+        answer: 'A',
+        explanation: '根据安全作业规范，受限空间作业前必须在入口处设置警示牌，明确标示危险区域，防止无关人员误入。'
+      },
+      {
+        id: 2,
+        type: 'single',
+        content: '动火施工区域应设置警戒，（  ）与动火作业无关人员或车辆进入动火区域。',
+        options: [
+          { id: 'A', text: '允许' },
+          { id: 'B', text: '随便' },
+          { id: 'C', text: '严禁' }
+        ],
+        answer: 'C',
+        explanation: '动火作业属于高风险操作，必须设置警戒区域，严禁无关人员或车辆进入，以防发生火灾或爆炸事故。'
+      },
+      {
+        id: 3,
+        type: 'single',
+        content: '凡在离地面（        ）及以上的地点进行的工作，都应视作高处作业。',
+        options: [
+          { id: 'A', text: '1m' },
+          { id: 'B', text: '1.5m' },
+          { id: 'C', text: '2m' }
+        ],
+        answer: 'B',
+        explanation: '根据安全作业标准，离地面1.5m及以上的作业视为高处作业，需采取相应的安全防护措施。'
+      },
+      {
+        id: 4,
+        type: 'single',
+        content: '在正式开始工作前，（        ）应向全体作业班成员进行安全交底，确认所有成员均已了解掌握并签字。',
+        options: [
+          { id: 'A', text: '工作负责人' },
+          { id: 'B', text: '工作许可人' },
+          { id: 'C', text: '运行人员' }
+        ],
+        answer: 'A',
+        explanation: '工作负责人对作业安全负主要责任，开工前必须向全体成员进行安全交底，确保每个人了解作业风险和安全措施。'
+      },
+      {
+        id: 5,
+        type: 'single',
+        content: '上下层同时进行工作时，中间（        ）搭设严密牢固的防护隔板、罩棚或其他隔离设施。',
+        options: [
+          { id: 'A', text: '必须' },
+          { id: 'B', text: '可以' },
+          { id: 'C', text: '禁止' }
+        ],
+        answer: 'A',
+        explanation: '上下层同时作业存在物体坠落伤人风险，必须搭设防护设施，防止坠物伤害下层作业人员。'
+      },
+      {
+        id: 6,
+        type: 'single',
+        content: '工具应随手放入工具袋；较大的工具应用绳拴在牢固的构件上，（        ）随便乱放。',
+        options: [
+          { id: 'A', text: '必须' },
+          { id: 'B', text: '可以' },
+          { id: 'C', text: '不准' }
+        ],
+        answer: 'C',
+        explanation: '工具乱放可能导致坠落伤人，尤其是高处作业时，必须妥善保管工具，防止意外发生。'
+      },
+      {
+        id: 7,
+        type: 'single',
+        content: '在机器完全停止以前，不准进行修理工作。修理中的机器应做好防止(   )的安全措施，如切断电源（电动机的开关、刀闸或熔丝应拉开，开关操作电源的熔丝也应取下）；切断风源、水源、气源；所有有关闸板、阀门等应关闭；上述地点都挂上警告牌。',
+        options: [
+          { id: 'A', text: '转动' },
+          { id: 'B', text: '滑动' },
+          { id: 'C', text: '反转' }
+        ],
+        answer: 'A',
+        explanation: '机器修理时必须防止意外转动，因此需要切断所有动力源并悬挂警告牌，确保维修人员安全。'
+      },
+      {
+        id: 8,
+        type: 'single',
+        content: '移动平台工作面四周应有（     ）高的护栏，升降机构牢固完好，升降灵活，液压机构无渗漏现象，有明显的荷重标志，严禁超载使用，禁止在不平整的地面上使用。使用时应采取制动措施，防止平台移动。',
+        options: [
+          { id: 'A', text: '1m' },
+          { id: 'B', text: '1.2 m' },
+          { id: 'C', text: '1.5m' },
+          { id: 'D', text: '2m' }
+        ],
+        answer: 'B',
+        explanation: '根据安全标准，移动平台护栏高度应为1.2米，这一高度能有效防止人员坠落，保障作业安全。'
+      },
+      {
+        id: 9,
+        type: 'single',
+        content: '作业过程中应全程设专人监护，无监护（    ）作业。',
+        options: [
+          { id: 'A', text: '不得' },
+          { id: 'B', text: '必须' },
+          { id: 'C', text: '可以' }
+        ],
+        answer: 'A',
+        explanation: '危险作业必须有专人监护，以便在发生意外时及时采取救援措施，无监护情况下严禁作业。'
+      },
+      {
+        id: 10,
+        type: 'single',
+        content: '吊起的重物必须在空中作短时间停留时，指挥人员和操作人员均（        ）工作岗位。',
+        options: [
+          { id: 'A', text: '可以离开' },
+          { id: 'B', text: '不可以离开' },
+          { id: 'C', text: '离开不离开均可' }
+        ],
+        answer: 'B',
+        explanation: '重物悬空时存在坠落风险，指挥人员和操作人员必须坚守岗位，随时准备应对可能发生的意外情况。'
+      },
+      {
+        id: 11,
+        type: 'single',
+        content: '动火作业人员应严格执行“三不动火”的原则不包括（   ）',
+        options: [
+          { id: 'A', text: '没有经批准的《动火安全措施票》不动火' },
+          { id: 'B', text: '动火监护人不在现场不动火' },
+          { id: 'C', text: '防火措施不落实不动火' },
+          { id: 'D', text: '天气状况不佳不动火' }
+        ],
+        answer: 'D',
+        explanation: '"三不动火"原则是动火作业的基本安全要求，包括：无批准的动火票不动火、无监护人不动火、防火措施不落实不动火，与天气状况无关。'
+      },
+      {
+        id: 12,
+        type: 'single',
+        content: '工作期间，工作负责人若因故暂时离开工作现场时，应指定能胜任的人员临时代替，离开前应将(   )交待清楚，并告知工作班人员。原工作负责人返回工作现场时，也应履行同样的交接手续。',
+        options: [
+          { id: 'A', text: '带电部位' },
+          { id: 'B', text: '工作任务' },
+          { id: 'C', text: '工作现场' }
+        ],
+        answer: 'C',
+        explanation: '工作负责人暂时离开时，必须将工作现场情况全面交待给代班人员，包括安全措施、风险点等，确保作业安全不受影响。'
+      },
+      {
+        id: 13,
+        type: 'single',
+        content: '电气作业人员必须具备下列条件：(1)经医师鉴定，无妨碍工作的病症(体格检查每两年至少一次)；(2)具备必要的电气知识和业务技能，且按其工作性质，熟悉《电力安全工作规程》的有关部分，并经考试合格；(3)具备必要的安全生产知识，学会紧急救护法，特别要学会(   )。',
+        options: [
+          { id: 'A', text: '外伤救治' },
+          { id: 'B', text: '骨伤救治' },
+          { id: 'C', text: '触电急救' }
+        ],
+        answer: 'C',
+        explanation: '电气作业存在触电风险，因此电气作业人员必须熟练掌握触电急救方法，以便在发生触电事故时能及时施救。'
+      },
+      {
+        id: 14,
+        type: 'single',
+        content: '外单位承担或外来人员参与本公司系统电气工作的工作人员应熟悉《电力安全工作规程（电气部分）》，并经考试合格，方可参加工作。工作前，设备运行管理单位应告知现场电气设备接线情况、(   )、防范措施及事故应急措施。',
+        options: [
+          { id: 'A', text: '危险因素' },
+          { id: 'B', text: '电气设备说明' },
+          { id: 'C', text: '工作现场' }
+        ],
+        answer: 'A',
+        explanation: '外来人员作业前，必须被告知现场危险因素，这是安全作业的基本要求，有助于预防事故发生。'
+      },
+      {
+        id: 15,
+        type: 'single',
+        content: '(   )工作人员在工作中擅自移动或拆除遮栏（围栏）、标示牌。',
+        options: [
+          { id: 'A', text: '严禁' },
+          { id: 'B', text: '允许' },
+          { id: 'C', text: '同意' }
+        ],
+        answer: 'A',
+        explanation: '遮栏和标示牌是保障作业安全的重要设施，擅自移动或拆除可能导致意外事故，因此严格禁止。'
+      },
+      {
+        id: 16,
+        type: 'single',
+        content: '工作场所的井、坑、孔、洞或沟道，必须覆以与地面齐平的坚固的盖板。在检修工作中如需将盖板取下，必须设(   )。临时打的孔、洞，施工结束后，必须恢复原状。',
+        options: [
+          { id: 'A', text: '明显标志' },
+          { id: 'B', text: '安全措施' },
+          { id: 'C', text: '临时围栏和警示标示' }
+        ],
+        answer: 'C',
+        explanation: '取下盖板后，必须设置临时围栏和警示标志，防止人员误入坠落，这是基本的安全防护措施。'
+      },
+      {
+        id: 17,
+        type: 'single',
+        content: '不熟悉电气工具和用具使用方法的工作人员(   )使用。',
+        options: [
+          { id: 'A', text: '应监护' },
+          { id: 'B', text: '不准擅自' },
+          { id: 'C', text: '应谨慎' }
+        ],
+        answer: 'B',
+        explanation: '不熟悉电气工具使用方法的人员擅自使用可能导致触电或设备损坏，因此严禁擅自使用，需经培训和指导。'
+      },
+      {
+        id: 18,
+        type: 'single',
+        content: '机动车在无限速标志的厂内主干道行驶时，在保证安全的情况下不得超过（    ）',
+        options: [
+          { id: 'A', text: '5km/h' },
+          { id: 'B', text: '10km/h' },
+          { id: 'C', text: '20km/h' },
+          { id: 'D', text: '40km/h' }
+        ],
+        answer: 'C',
+        explanation: '根据厂区交通安全规定，无限速标志的主干道行驶速度不得超过20km/h，以确保厂区人员和设备安全。'
+      },
+      {
+        id: 19,
+        type: 'single',
+        content: '禁止在栏杆上、管道上、靠背轮上、安全罩上或运行中设备的轴承上行走和坐立，如必须在管道上坐立才能工作时，必须做好(   )。',
+        options: [
+          { id: 'A', text: '自我保护' },
+          { id: 'B', text: '防止坠落' },
+          { id: 'C', text: '安全措施' }
+        ],
+        answer: 'C',
+        explanation: '在危险位置工作时，必须采取全面的安全措施，不仅仅是防止坠落，还包括防止设备运转带来的其他风险。'
+      },
+      {
+        id: 20,
+        type: 'single',
+        content: '在正式开始工作前，工作负责人应每天在使用前检查脚手架的状况并在（        ）上签名。',
+        options: [
+          { id: 'A', text: '脚手架搭设合格牌' },
+          { id: 'B', text: '脚手架验收合格牌' },
+          { id: 'C', text: '脚手架合格牌' }
+        ],
+        answer: 'B',
+        explanation: '脚手架使用前必须经工作负责人检查验收并在验收合格牌上签字，确认其安全性后才能使用。'
+      },
+      {
+        id: 21,
+        type: 'boolean', // 判断题
+        content: '日常生活与工作中，当刀闸开关等设备的绝缘有损伤时，可以不立即修理或更换，待有时间在进行。（  ）',
+        options: [
+          { id: 'A', text: '正确' },
+          { id: 'B', text: '错误' }
+        ],
+        answer: 'B',
+        explanation: '电气设备绝缘损伤存在触电风险，必须立即修理或更换，严禁继续使用，以防发生安全事故。'
+      },
+      {
+        id: 22,
+        type: 'boolean',
+        content: '在受限空间内焊接过程中，可以同时进行电焊及气焊工作。（  ）',
+        options: [
+          { id: 'A', text: '正确' },
+          { id: 'B', text: '错误' }
+        ],
+        answer: 'B',
+        explanation: '受限空间内同时进行电焊和气焊会增加火灾、爆炸和有害气体浓度超标的风险，因此严禁同时进行。'
+      },
+      {
+        id: 23,
+        type: 'boolean',
+        content: '进入受限空间作业过程中，监护人只要认真监护就行，不必同作业人员约定联络信号（  ）',
+        options: [
+          { id: 'A', text: '正确' },
+          { id: 'B', text: '错误' }
+        ],
+        answer: 'B',
+        explanation: '受限空间作业必须约定明确的联络信号，以便作业人员在遇到危险时能及时与监护人沟通，确保能得到及时救援。'
+      },
+      {
+        id: 24,
+        type: 'boolean',
+        content: '不明重量、埋在地下或冻结在地面上的物件可以起吊。（  ）',
+        options: [
+          { id: 'A', text: '正确' },
+          { id: 'B', text: '错误' }
+        ],
+        answer: 'B',
+        explanation: '起吊不明重量或固定的物件可能导致起重设备损坏或物件坠落，存在严重安全隐患，因此严禁起吊。'
+      },
+      {
+        id: 25,
+        type: 'boolean',
+        content: '在动火前应清除现场一切可燃物，并准备好消防器材。(  )',
+        options: [
+          { id: 'A', text: '正确' },
+          { id: 'B', text: '错误' }
+        ],
+        answer: 'A',
+        explanation: '动火前清除可燃物并准备消防器材是基本的防火措施，能有效预防火灾事故发生，是必须遵守的安全规定。'
+      },
+      {
+        id: 26,
+        type: 'boolean',
+        content: '凡在离地面1.5m及以上的地点进行的工作，都应视作高处作业。（  ）',
+        options: [
+          { id: 'A', text: '正确' },
+          { id: 'B', text: '错误' }
+        ],
+        answer: 'A',
+        explanation: '根据安全作业标准，离地面1.5m及以上的作业属于高处作业，必须采取安全带、安全网等防护措施。'
+      },
+      {
+        id: 27,
+        type: 'boolean',
+        content: '在进行高处工作时，除有关人员外，不准他人在工作地点的下面通行或逗留。（    ）',
+        options: [
+          { id: 'A', text: '正确' },
+          { id: 'B', text: '错误' }
+        ],
+        answer: 'A',
+        explanation: '高处作业下方禁止无关人员通行或逗留，以防坠物伤人，这是保障下方人员安全的基本措施。'
+      },
+      {
+        id: 28,
+        type: 'boolean',
+        content: '高处作业区周围的孔洞、沟道等只需设盖板、安全网或围栏。（  ）',
+        options: [
+          { id: 'A', text: '正确' },
+          { id: 'B', text: '错误' }
+        ],
+        answer: 'B',
+        explanation: '高处作业区周围的孔洞、沟道除了设置盖板、安全网或围栏外，还应设置明显的警示标志，提醒人员注意安全。'
+      },
+      {
+        id: 29,
+        type: 'boolean',
+        content: '工作地点下面应设安全警戒区，必要时应设安全围栏，并设专人监护防止落物伤人。（  ）',
+        options: [
+          { id: 'A', text: '正确' },
+          { id: 'B', text: '错误' }
+        ],
+        answer: 'A',
+        explanation: '设置安全警戒区、围栏和专人监护是防止高处落物伤人的有效措施，特别是在高处作业时必须严格执行。'
+      },
+      {
+        id: 30,
+        type: 'boolean',
+        content: '乙炔气瓶可以倒立使用。（   ）',
+        options: [
+          { id: 'A', text: '正确' },
+          { id: 'B', text: '错误' }
+        ],
+        answer: 'B',
+        explanation: '乙炔气瓶倒立使用会导致瓶内丙酮流出，影响乙炔的纯度和燃烧性能，同时增加安全隐患，因此严禁倒立使用。'
+      }
+    ];
+    
+    // 全局状态
+    const state = {
+      currentQuestionIndex: 0,
+      userAnswers: {}, // 存储用户答案 { questionId: answerId }
+      submitted: false // 是否已经提交答案
+    };
+    
+    // DOM元素
+    const elements = {
+      questionType: document.getElementById('question-type'),
+      questionNumber: document.getElementById('question-number'),
+      questionContent: document.getElementById('question-content'),
+      optionsContainer: document.getElementById('options-container'),
+      explanationContainer: document.getElementById('explanation-container'),
+      explanationContent: document.getElementById('explanation-content'),
+      prevBtn: document.getElementById('prev-btn'),
+      nextBtn: document.getElementById('next-btn'),
+      progressBar: document.getElementById('progress-bar'),
+      progressText: document.getElementById('progress-text'),
+      mobileProgressBar: document.getElementById('mobile-progress-bar'),
+      mobileProgressText: document.getElementById('mobile-progress-text'),
+      resultModal: document.getElementById('result-modal'),
+      totalQuestions: document.getElementById('total-questions'),
+      accuracyRate: document.getElementById('accuracy-rate'),
+      reviewBtn: document.getElementById('review-btn'),
+      restartBtn: document.getElementById('restart-btn'),
+      reviewModal: document.getElementById('review-modal'),
+      wrongQuestionsContainer: document.getElementById('wrong-questions-container'),
+      noWrongQuestions: document.getElementById('no-wrong-questions'),
+      closeReviewBtn: document.getElementById('close-review-btn'),
+      closeReviewBtn2: document.getElementById('close-review-btn-2'),
+      quizCard: document.getElementById('quiz-card')
+    };
+    
+    // 初始化
+    function init() {
+      renderQuestion();
+      updateProgress();
+      setupEventListeners();
+    }
+    
+    // 渲染当前题目
+    function renderQuestion() {
+      const question = questions[state.currentQuestionIndex];
+      
+      // 更新题目类型
+      elements.questionType.textContent = question.type === 'single' ? '选择题' : '判断题';
+      elements.questionType.className = question.type === 'single' 
+        ? 'inline-block px-3 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary'
+        : 'inline-block px-3 py-1 rounded-full text-xs font-medium bg-secondary/10 text-secondary';
+      
+      // 更新题目序号和内容
+      elements.questionNumber.textContent = `${question.id}.`;
+      elements.questionContent.textContent = question.content;
+      
+      // 清空选项容器
+      elements.optionsContainer.innerHTML = '';
+      
+      // 生成选项
+      question.options.forEach(option => {
+        const optionElement = document.createElement('div');
+        // 为判断题和选择题应用不同的hover样式
+        const optionClass = question.type === 'single' 
+          ? 'option-hover' 
+          : 'boolean-option-hover';
+          
+        optionElement.className = `flex items-center p-4 border rounded-xl ${optionClass} cursor-pointer ${
+          state.userAnswers[question.id] === option.id ? 
+            (question.type === 'single' ? 'border-primary bg-primary/5' : 'border-secondary bg-secondary/5') 
+            : 'border-gray-200'
+        }`;
+        
+        // 选项圆圈/方块
+        const indicator = document.createElement('div');
+        indicator.className = `w-5 h-5 rounded-full border-2 flex items-center justify-center mr-3 ${
+          state.userAnswers[question.id] === option.id ? 
+            (question.type === 'single' ? 'border-primary bg-primary text-white' : 'border-secondary bg-secondary text-white') 
+            : 'border-gray-300'
+        }`;
+        
+        if (state.userAnswers[question.id] === option.id) {
+          indicator.innerHTML = '<i class="fa fa-check text-xs"></i>';
+        }
+        
+        // 选项文本
+        const optionText = document.createElement('span');
+        optionText.textContent = `${option.id}. ${option.text}`;
+        
+        // 拼接选项元素
+        optionElement.appendChild(indicator);
+        optionElement.appendChild(optionText);
+        
+        // 添加点击事件
+        optionElement.addEventListener('click', () => {
+          if (!state.submitted) {
+            state.userAnswers[question.id] = option.id;
+            renderQuestion(); // 重新渲染以更新选中状态
+          }
+        });
+        
+        elements.optionsContainer.appendChild(optionElement);
+      });
+      
+      // 显示/隐藏解析
+      if (state.submitted) {
+        elements.explanationContainer.classList.remove('hidden');
+        elements.explanationContent.textContent = question.explanation;
+        
+        // 高亮正确答案和错误答案
+        highlightAnswers(question);
+      } else {
+        elements.explanationContainer.classList.add('hidden');
+      }
+      
+      // 更新按钮状态
+      updateButtonStates();
+    }
+    
+    // 高亮正确和错误答案
+    function highlightAnswers(question) {
+      const options = elements.optionsContainer.querySelectorAll('div');
+      const userAnswer = state.userAnswers[question.id];
+      
+      options.forEach((option, index) => {
+        const optionData = question.options[index];
+        const indicator = option.querySelector('div');
+        const baseClass = question.type === 'single' ? 'option-hover' : 'boolean-option-hover';
+        
+        // 重置样式
+        option.className = `flex items-center p-4 border rounded-xl ${baseClass} cursor-pointer`;
+        indicator.className = 'w-5 h-5 rounded-full border-2 flex items-center justify-center mr-3';
+        
+        // 正确答案
+        if (optionData.id === question.answer) {
+          option.classList.add('border-success', 'bg-success/5');
+          indicator.classList.add('border-success', 'bg-success', 'text-white');
+          indicator.innerHTML = '<i class="fa fa-check text-xs"></i>';
+        } 
+        // 错误答案
+        else if (userAnswer === optionData.id) {
+          option.classList.add('border-danger', 'bg-danger/5');
+          indicator.classList.add('border-danger', 'bg-danger', 'text-white');
+          indicator.innerHTML = '<i class="fa fa-times text-xs"></i>';
+        } else {
+          // 未选择的错误选项
+          option.classList.add('border-gray-200');
+          indicator.classList.add('border-gray-300');
+        }
+      });
+    }
+    
+    // 更新按钮状态
+    function updateButtonStates() {
+      // 上一题按钮
+      elements.prevBtn.disabled = state.currentQuestionIndex === 0;
+      
+      // 下一题按钮文本
+      if (state.currentQuestionIndex === questions.length - 1) {
+        elements.nextBtn.innerHTML = state.submitted ? '完成测试' : '提交答案';
+      } else {
+        elements.nextBtn.innerHTML = '下一题<i class="fa fa-arrow-right ml-2"></i>';
+      }
+    }
+    
+    // 更新进度
+    function updateProgress() {
+      const answeredCount = Object.keys(state.userAnswers).length;
+      const totalCount = questions.length;
+      const progressPercent = (answeredCount / totalCount) * 100;
+      
+      elements.progressBar.style.width = `${progressPercent}%`;
+      elements.progressText.textContent = `${answeredCount}/${totalCount}`;
+      elements.mobileProgressBar.style.width = `${progressPercent}%`;
+      elements.mobileProgressText.textContent = `${answeredCount}/${totalCount}`;
+    }
+    
+    // 切换到上一题
+    function goToPrevQuestion() {
+      if (state.currentQuestionIndex > 0) {
+        state.currentQuestionIndex--;
+        animateCard();
+        renderQuestion();
+      }
+    }
+    
+    // 切换到下一题或提交
+    function goToNextQuestion() {
+      if (state.currentQuestionIndex < questions.length - 1 && !state.submitted) {
+        // 检查是否已答题
+        const currentQuestionId = questions[state.currentQuestionIndex].id;
+        if (!state.userAnswers[currentQuestionId]) {
+          // 未答题时的提示动画
+          elements.quizCard.classList.add('border-danger');
+          setTimeout(() => {
+            elements.quizCard.classList.remove('border-danger');
+          }, 1000);
+          return;
+        }
+        
+        state.currentQuestionIndex++;
+        animateCard();
+        renderQuestion();
+      } else if (!state.submitted) {
+        // 提交答案
+        submitAnswers();
+      } else {
+        // 显示结果
+        showResult();
+      }
+    }
+    
+    // 提交答案
+    function submitAnswers() {
+      state.submitted = true;
+      renderQuestion();
+      updateButtonStates();
+    }
+    
+    // 显示结果
+    function showResult() {
+      const total = questions.length;
+      let correct = 0;
+      
+      questions.forEach(question => {
+        if (state.userAnswers[question.id] === question.answer) {
+          correct++;
+        }
+      });
+      
+      const accuracy = Math.round((correct / total) * 100);
+      
+      elements.totalQuestions.textContent = total;
+      elements.accuracyRate.textContent = `${accuracy}%`;
+      
+      // 显示结果弹窗
+      elements.resultModal.classList.remove('hidden');
+      setTimeout(() => {
+        elements.resultModal.classList.add('opacity-100');
+        elements.resultModal.querySelector('div').classList.remove('scale-95');
+        elements.resultModal.querySelector('div').classList.add('scale-100');
+      }, 10);
+    }
+    
+    // 查看错题
+    function reviewWrongQuestions() {
+      // 隐藏结果弹窗
+      elements.resultModal.classList.remove('opacity-100');
+      elements.resultModal.querySelector('div').classList.remove('scale-100');
+      elements.resultModal.querySelector('div').classList.add('scale-95');
+      setTimeout(() => {
+        elements.resultModal.classList.add('hidden');
+      }, 300);
+      
+      // 收集错题
+      const wrongQuestions = questions.filter(question => 
+        state.userAnswers[question.id] !== question.answer
+      );
+      
+      // 清空容器
+      elements.wrongQuestionsContainer.innerHTML = '';
+      
+      if (wrongQuestions.length === 0) {
+        // 没有错题
+        elements.wrongQuestionsContainer.innerHTML = `
+          <div class="text-center text-neutral-dark py-8">
+            <i class="fa fa-trophy text-4xl text-warning mb-4"></i>
+            <p>恭喜您！没有错题</p>
+          </div>
+        `;
+      } else {
+        // 显示错题
+        wrongQuestions.forEach(question => {
+          const questionElement = document.createElement('div');
+          questionElement.className = 'mb-6 pb-6 border-b last:border-0 last:mb-0 last:pb-0';
+          
+          // 确定题型标签样式
+          const typeClass = question.type === 'single' 
+            ? 'bg-primary/10 text-primary' 
+            : 'bg-secondary/10 text-secondary';
+          const typeText = question.type === 'single' ? '选择题' : '判断题';
+          
+          questionElement.innerHTML = `
+            <div class="mb-2">
+              <span class="inline-block px-2 py-1 rounded-full text-xs font-medium ${typeClass}">${typeText}</span>
+            </div>
+            <h3 class="font-bold mb-3">${question.id}. ${question.content}</h3>
+            <div class="space-y-2 mb-3">
+              ${question.options.map(option => `
+                <div class="flex items-center p-2 rounded-lg ${
+                  option.id === question.answer 
+                    ? 'bg-success/5 border border-success' 
+                    : state.userAnswers[question.id] === option.id 
+                      ? 'bg-danger/5 border border-danger'
+                      : 'bg-neutral'
+                }">
+                  <div class="w-4 h-4 rounded-full border-2 flex items-center justify-center mr-2 ${
+                    option.id === question.answer 
+                      ? 'border-success bg-success text-white' 
+                      : state.userAnswers[question.id] === option.id
+                        ? 'border-danger bg-danger text-white'
+                        : 'border-gray-300'
+                  }">
+                    ${option.id === question.answer ? '<i class="fa fa-check text-xs"></i>' : 
+                      state.userAnswers[question.id] === option.id ? '<i class="fa fa-times text-xs"></i>' : ''}
+                  </div>
+                  <span class="text-sm">${option.id}. ${option.text}</span>
+                </div>
+              `).join('')}
+            </div>
+            <div class="p-3 bg-neutral rounded-lg text-sm">
+              <p class="font-medium mb-1">解析：</p>
+              <p class="text-neutral-dark">${question.explanation}</p>
+            </div>
+          `;
+          
+          elements.wrongQuestionsContainer.appendChild(questionElement);
+        });
+      }
+      
+      // 显示错题回顾弹窗
+      elements.reviewModal.classList.remove('hidden');
+      setTimeout(() => {
+        elements.reviewModal.classList.add('opacity-100');
+        elements.reviewModal.querySelector('div').classList.remove('scale-95');
+        elements.reviewModal.querySelector('div').classList.add('scale-100');
+      }, 10);
+    }
+    
+    // 重新开始
+    function restartQuiz() {
+      // 重置状态
+      state.currentQuestionIndex = 0;
+      state.userAnswers = {};
+      state.submitted = false;
+      
+      // 隐藏结果弹窗
+      elements.resultModal.classList.remove('opacity-100');
+      elements.resultModal.querySelector('div').classList.remove('scale-100');
+      elements.resultModal.querySelector('div').classList.add('scale-95');
+      setTimeout(() => {
+        elements.resultModal.classList.add('hidden');
+      }, 300);
+      
+      // 重新渲染
+      renderQuestion();
+      updateProgress();
+    }
+    
+    // 关闭错题回顾
+    function closeReview() {
+      elements.reviewModal.classList.remove('opacity-100');
+      elements.reviewModal.querySelector('div').classList.remove('scale-100');
+      elements.reviewModal.querySelector('div').classList.add('scale-95');
+      setTimeout(() => {
+        elements.reviewModal.classList.add('hidden');
+      }, 300);
+    }
+    
+    // 题目切换动画
+    function animateCard() {
+      elements.quizCard.classList.add('opacity-0', 'translate-x-4');
+      setTimeout(() => {
+        elements.quizCard.classList.remove('opacity-0', 'translate-x-4');
+      }, 200);
+    }
+    
+    // 设置事件监听器
+    function setupEventListeners() {
+      elements.prevBtn.addEventListener('click', goToPrevQuestion);
+      elements.nextBtn.addEventListener('click', goToNextQuestion);
+      elements.reviewBtn.addEventListener('click', reviewWrongQuestions);
+      elements.restartBtn.addEventListener('click', restartQuiz);
+      elements.closeReviewBtn.addEventListener('click', closeReview);
+      elements.closeReviewBtn2.addEventListener('click', closeReview);
+      
+      // 键盘导航
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') {
+          goToPrevQuestion();
+        } else if (e.key === 'ArrowRight') {
+          goToNextQuestion();
+        }
+      });
+      
+      // 滚动时导航栏样式变化
+      window.addEventListener('scroll', () => {
+        const header = document.querySelector('header');
+        if (window.scrollY > 10) {
+          header.classList.add('py-2');
+          header.classList.remove('py-4');
+        } else {
+          header.classList.add('py-4');
+          header.classList.remove('py-2');
+        }
+      });
+    }
+    
+    // 初始化应用
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
